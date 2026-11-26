@@ -236,9 +236,9 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     if(dmax>eps)return rdp(p.slice(0,idx+1),eps).slice(0,-1).concat(rdp(p.slice(idx),eps));
     return [a,b];
   }
-  function simplify(s){return rdp(s,2.4).map(function(p){return[Math.max(0,Math.min(127,Math.round(p[0]*127/SW))),Math.max(0,Math.min(63,Math.round(p[1]*63/SH)))]})}
+  function simplify(s){return rdp(s,1.2).map(function(p){return[Math.round(p[0]*4)/4,Math.round(p[1]*4)/4]})}
   function encodeStrokes(strokes){
-    return strokes.map(function(s){return s.map(function(p){var n=(p[0]<<6)|p[1];return ALPH.charAt((n>>12)&63)+ALPH.charAt((n>>6)&63)+ALPH.charAt(n&63)}).join("")}).join(".");
+    return strokes.map(function(s){return s.map(function(p){return enc2(p[0]*4)+enc2(p[1]*4)}).join("")}).join(".");
   }
   function decodeStrokes(str){
     var out=[],total=0;
@@ -247,13 +247,12 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     if(parts.length>200)return [];
     for(var i=0;i<parts.length;i++){
       var t=parts[i];if(!t)continue;
-      if(t.length%3!==0)return [];
+      if(t.length%4!==0)return [];
       var s=[];
-      for(var j=0;j<t.length;j+=3){
-        var a=ALPH.indexOf(t.charAt(j)),b=ALPH.indexOf(t.charAt(j+1)),c=ALPH.indexOf(t.charAt(j+2));
-        if(a<0||b<0||c<0)return [];
-        var n=(a<<12)|(b<<6)|c;
-        s.push([((n>>6)&127)*SW/127,(n&63)*SH/63]);
+      for(var j=0;j<t.length;j+=4){
+        var x=dec2(t,j),y=dec2(t,j+2);
+        if(x<0||y<0)return [];
+        s.push([x/4,y/4]);
       }
       total+=s.length;if(total>5000)return [];
       out.push(s);
@@ -349,12 +348,11 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   }
   function message(o){
     var saud=o.nome?("Olá, "+o.nome+"!"):"Olá!";
-    return saud+" 😊\\n\\nSegue o link para preencher o contrato do transporte escolar *Tio Cícero e Tia Clara*.\\n\\n"+
-      "💰 Mensalidade: R$ "+o.valor+"\\n📅 Vencimento: todo dia "+o.dia+"\\n\\n"+
-      "Acesse o link abaixo, informe os dados do aluno, assine e envie o contrato de volta para nós.\\n\\n"+
-      "🔗 *PREENCHER CONTRATO:*\\n"+link(o)+"\\n\\nMuito obrigado!"; 
+    return saud+" Segue o contrato do transporte escolar Tio Cicero e Tia Clara.\n\n"+
+      "Mensalidade: R$ "+o.valor+"\nVencimento: todo dia "+o.dia+"\n\n"+
+      "Abra o link, preencha os dados do aluno, assine com o dedo e envie o PDF de volta para nós:\n"+link(o);
   }
-    function refreshOwner(){
+  function refreshOwner(){
     var o=ownerState();
     var wa=$("o_wa"),see=$("o_see");
     if(!o.ok){
@@ -491,7 +489,7 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     try{var J=window.jspdf&&window.jspdf.jsPDF;if(J){var doc=new J({unit:"mm",format:"a4"});doc.addImage(jpg,"JPEG",0,0,210,297);pdfBlob=doc.output("blob")}}catch(e){pdfBlob=null}
     $("pdf").hidden=!pdfBlob;
     $("li_pdf").innerHTML=pdfBlob?"Toque em <b>Salvar PDF</b>.":"Segure o dedo na imagem abaixo e escolha <b>salvar imagem</b>.";
-    var texto="Olá! Segue o contrato de transporte escolar assinado.\\nAluno(a): "+d.aluno+"\\nEscola: "+d.escola+"\\nResponsável: "+d.resp+".";
+    var texto="Olá! Segue o contrato de transporte escolar assinado do aluno(a) "+d.aluno+" (Escola: "+d.escola+"). Responsável: "+d.resp+".";
     $("wa").href="https://wa.me/5511922012435?text="+encodeURIComponent(texto);$("wa").dataset.texto=texto;
     $("li_wa").innerHTML=shareFile()?"Toque em <b>Enviar pelo WhatsApp</b>, escolha o WhatsApp e depois o contato do Tio Cícero ou da Tia Clara. O PDF já vai anexado.":"Toque em <b>Enviar pelo WhatsApp</b> e, na conversa, anexe o PDF que você salvou (clipe &gt; Documento).";
     $("result").hidden=false;$("rmsg").textContent="Contrato gerado. Falta só enviar para o Tio Cicero e a Tia Clara.";$("rmsg").className="msg ok";
