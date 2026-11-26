@@ -45,7 +45,8 @@ input[readonly]{background:transparent;border-style:dashed;font-weight:600}
 .sum b{font-size:1.1rem}
 .sigbox{border:1px dashed var(--muted);border-radius:8px;background:#fff;position:relative}
 canvas#sig{display:block;width:100%;height:180px;touch-action:none;cursor:crosshair}
-canvas.owner-signature{display:block;width:100%;height:110px;touch-action:none;cursor:crosshair}
+.sigbox.owner{aspect-ratio:3/1;max-width:480px}
+canvas.owner-signature{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a96ab;pointer-events:none;font-size:1rem}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 button,.btn{font:inherit;font-weight:600;border-radius:10px;padding:13px 18px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
@@ -93,21 +94,12 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
       <p class="hint full" style="margin-top:-6px">Se não colocarem o número, o WhatsApp deixa vocês escolherem o contato.</p>
     </div>
 
-    <h2 style="font-size:1.05rem"><span class="step">3</span>Assinaturas dos responsáveis pelo transporte</h2>
-    <p class="lead">Tio Cícero e Tia Clara podem assinar aqui. Marquem a opção para guardar cada assinatura nos próximos contratos.</p>
-    <div class="grid" style="margin:10px 0 16px">
-      <div>
-        <label for="owner_sig1">Assinatura do Tio Cícero</label>
-        <div class="sigbox"><canvas class="owner-signature" id="owner_sig1" aria-label="Assinatura do Tio Cícero"></canvas><div class="ph" id="owner_sig1_ph">Assine aqui</div></div>
-        <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="owner_sig1_clear">Apagar assinatura</button></div>
-        <label class="check" style="margin-top:8px"><input type="checkbox" id="owner_sig1_save"><span>Salvar para os próximos contratos</span></label>
-      </div>
-      <div>
-        <label for="owner_sig2">Assinatura da Tia Clara</label>
-        <div class="sigbox"><canvas class="owner-signature" id="owner_sig2" aria-label="Assinatura da Tia Clara"></canvas><div class="ph" id="owner_sig2_ph">Assine aqui</div></div>
-        <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="owner_sig2_clear">Apagar assinatura</button></div>
-        <label class="check" style="margin-top:8px"><input type="checkbox" id="owner_sig2_save"><span>Salvar para os próximos contratos</span></label>
-      </div>
+    <h2 style="font-size:1.05rem"><span class="step">3</span>Assinatura do responsável pelo transporte</h2>
+    <p class="lead">Basta um assinar: Tio Cícero ou Tia Clara. Use o dedo ou o mouse. A assinatura vai junto no link e aparece no PDF final.</p>
+    <div style="margin:10px 0 16px">
+      <div class="sigbox owner"><canvas class="owner-signature" id="owner_sig" aria-label="Assinatura do responsável pelo transporte"></canvas><div class="ph" id="owner_sig_ph">Assine aqui</div></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="owner_sig_clear">Apagar assinatura</button></div>
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="owner_sig_save"><span>Salvar minha assinatura para os próximos contratos</span></label>
     </div>
 
     <h2 style="font-size:1.05rem"><span class="step">4</span>Enviar</h2>
@@ -213,60 +205,127 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     var fam=readHash();
     ["dono"].forEach(function(id){$(id).hidden=fam});
     ["fam_ler","form","fam_ass"].forEach(function(id){$(id).hidden=!fam});
-    if(!fam){$("result").hidden=true;if(ownerSig1)ownerSig1.resize();if(ownerSig2)ownerSig2.resize();}
+    if(!fam){$("result").hidden=true;if(ownerSig)ownerSig.redraw();}
     if(fam){
-      loadProviderSignatures();
+      loadProviderSignature();
       $("c_mes").textContent=mesNome(S.mes);$("s_valor").textContent="R$ "+S.valor;$("s_dia").textContent="Dia "+S.dia;$("s_mes").textContent=mesNome(S.mes);
       sizeSig();
     }
   }
-  var providerSig1=null,providerSig2=null,providerSigsLoaded=false;
-  function loadProviderSignatures(){
-    providerSigsLoaded=false;providerSig1=null;providerSig2=null;
+  var providerSig=null;
+  function loadProviderSignature(){
+    providerSig=null;
     try{
-      var q=new URLSearchParams(location.search),a=q.get("sig1"),b=q.get("sig2");
-      if(!a||!b)return;
-      var left=new Image(),right=new Image(),loaded=0;
-      function ready(){loaded++;if(loaded===2)providerSigsLoaded=true}
-      left.onload=ready;right.onload=ready;left.onerror=function(){};right.onerror=function(){};
-      left.src=a;right.src=b;providerSig1=left;providerSig2=right;
+      var st=decodeStrokes(new URLSearchParams(location.search).get("s")||"");
+      if(st.length)providerSig=renderStrokes(st);
     }catch(e){}
   }
   window.addEventListener("hashchange",applyMode);
 
-  // ---------- assinaturas fixas do transporte (salvas separadamente no navegador)
-  function setupOwnerSignature(canvasId,phId,clearId,saveId,storageKey){
-    var canvas=$(canvasId),ctx=canvas.getContext("2d"),has=false,drawing=false,last=null,savedData=null;
-    function paintSaved(data){
-      if(!data)return;
-      var im=new Image();im.onload=function(){
-        var r=canvas.getBoundingClientRect();if(!r.width)return;
-        ctx.clearRect(0,0,r.width,r.height);ctx.drawImage(im,0,0,r.width,r.height);has=true;$(phId).hidden=true;refreshOwner();
-      };im.src=data;
+  // ---------- assinatura do transporte em formato vetorial compacto (cabe no link do WhatsApp)
+  var SW=600,SH=200,ALPH="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",INK="#0b1b3a";
+  function enc2(n){n=Math.max(0,Math.min(4095,Math.round(n)));return ALPH.charAt(n>>6)+ALPH.charAt(n&63)}
+  function dec2(s,i){var a=ALPH.indexOf(s.charAt(i)),b=ALPH.indexOf(s.charAt(i+1));return(a<0||b<0)?-1:((a<<6)|b)}
+  function rdp(p,eps){
+    if(p.length<3)return p;
+    var a=p[0],b=p[p.length-1],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.sqrt(dx*dx+dy*dy),dmax=0,idx=0;
+    for(var i=1;i<p.length-1;i++){
+      var d=len?Math.abs(dy*p[i][0]-dx*p[i][1]+b[0]*a[1]-b[1]*a[0])/len:Math.sqrt(Math.pow(p[i][0]-a[0],2)+Math.pow(p[i][1]-a[1],2));
+      if(d>dmax){dmax=d;idx=i}
     }
-    function resize(){
-      var r=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);if(!r.width)return;
-      var keep=has?canvas.toDataURL():null;canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
-      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2.8;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#0b1b3a";
-      if(keep)paintSaved(keep);else if(savedData)paintSaved(savedData);
-    }
-    function saveIfChosen(){
-      if($(saveId).checked&&has){try{localStorage.setItem(storageKey,canvas.toDataURL("image/png"))}catch(e){}}
-    }
-    function point(e){var r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-    canvas.addEventListener("pointerdown",function(e){e.preventDefault();savedData=null;drawing=true;last=point(e);try{canvas.setPointerCapture(e.pointerId)}catch(x){}
-      ctx.beginPath();ctx.arc(last.x,last.y,1.4,0,7);ctx.fillStyle="#0b1b3a";ctx.fill();has=true;$(phId).hidden=true;});
-    canvas.addEventListener("pointermove",function(e){if(!drawing)return;e.preventDefault();var q=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(q.x,q.y);ctx.stroke();last=q;});
-    ["pointerup","pointercancel","pointerleave"].forEach(function(n){canvas.addEventListener(n,function(){if(drawing){drawing=false;saveIfChosen();refreshOwner();}})});
-    $(clearId).addEventListener("click",function(){var r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);has=false;savedData=null;$(phId).hidden=false;try{localStorage.removeItem(storageKey)}catch(e){}refreshOwner();});
-    $(saveId).addEventListener("change",function(){if(this.checked)saveIfChosen();else{savedData=null;try{localStorage.removeItem(storageKey)}catch(e){}}refreshOwner();});
-    try{savedData=localStorage.getItem(storageKey)}catch(e){}
-    if(savedData)$(saveId).checked=true;
-    setTimeout(resize,0);window.addEventListener("resize",function(){if(!drawing)resize()});
-    return{canvas:canvas,get has(){return has},data:function(){return has?canvas.toDataURL("image/png"):""},resize:resize};
+    if(dmax>eps)return rdp(p.slice(0,idx+1),eps).slice(0,-1).concat(rdp(p.slice(idx),eps));
+    return [a,b];
   }
-  var ownerSig1=setupOwnerSignature("owner_sig1","owner_sig1_ph","owner_sig1_clear","owner_sig1_save","ctc_sig_tio_cicero");
-  var ownerSig2=setupOwnerSignature("owner_sig2","owner_sig2_ph","owner_sig2_clear","owner_sig2_save","ctc_sig_tia_clara");
+  function simplify(s){return rdp(s,1.2).map(function(p){return[Math.round(p[0]*4)/4,Math.round(p[1]*4)/4]})}
+  function encodeStrokes(strokes){
+    return strokes.map(function(s){return s.map(function(p){return enc2(p[0]*4)+enc2(p[1]*4)}).join("")}).join(".");
+  }
+  function decodeStrokes(str){
+    var out=[],total=0;
+    if(!str||str.length>20000)return out;
+    var parts=str.split(".");
+    if(parts.length>200)return [];
+    for(var i=0;i<parts.length;i++){
+      var t=parts[i];if(!t)continue;
+      if(t.length%4!==0)return [];
+      var s=[];
+      for(var j=0;j<t.length;j+=4){
+        var x=dec2(t,j),y=dec2(t,j+2);
+        if(x<0||y<0)return [];
+        s.push([x/4,y/4]);
+      }
+      total+=s.length;if(total>5000)return [];
+      out.push(s);
+    }
+    return out;
+  }
+  function inkStyle(c){c.lineWidth=3.2;c.lineCap="round";c.lineJoin="round";c.strokeStyle=INK;c.fillStyle=INK}
+  function drawStroke(c,s){
+    if(!s.length)return;
+    if(s.length===1){c.beginPath();c.arc(s[0][0],s[0][1],1.6,0,7);c.fill();return}
+    c.beginPath();c.moveTo(s[0][0],s[0][1]);
+    for(var i=1;i<s.length-1;i++){c.quadraticCurveTo(s[i][0],s[i][1],(s[i][0]+s[i+1][0])/2,(s[i][1]+s[i+1][1])/2)}
+    c.lineTo(s[s.length-1][0],s[s.length-1][1]);c.stroke();
+  }
+  function renderStrokes(st){
+    var c=document.createElement("canvas");c.width=SW*2;c.height=SH*2;
+    var x=c.getContext("2d");x.setTransform(2,0,0,2,0,0);inkStyle(x);
+    st.forEach(function(s){drawStroke(x,s)});return c;
+  }
+
+  // ---------- campo de assinatura do responsável pelo transporte (salva no aparelho)
+  function setupOwnerSignature(){
+    var canvas=$("owner_sig"),ctx=canvas.getContext("2d"),KEY_SIG="ctc_sig_transporte",
+        strokes=[],cur=null,drawing=false,saveBox=$("owner_sig_save");
+    function redraw(){
+      var r=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+      if(!r.width)return;
+      var w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+      var k=r.width*dpr/SW;ctx.setTransform(k,0,0,k,0,0);inkStyle(ctx);
+      strokes.forEach(function(s){drawStroke(ctx,s)});
+      $("owner_sig_ph").hidden=!!(strokes.length||drawing);
+    }
+    function has(){return strokes.length>0}
+    function persist(){
+      try{
+        if(saveBox.checked&&has())localStorage.setItem(KEY_SIG,encodeStrokes(strokes));
+      }catch(e){}
+    }
+    function point(e){var r=canvas.getBoundingClientRect();return[(e.clientX-r.left)*SW/r.width,(e.clientY-r.top)*SH/r.height]}
+    canvas.addEventListener("pointerdown",function(e){
+      e.preventDefault();drawing=true;cur=[point(e)];
+      try{canvas.setPointerCapture(e.pointerId)}catch(x){}
+      inkStyle(ctx);ctx.beginPath();ctx.arc(cur[0][0],cur[0][1],1.6,0,7);ctx.fill();$("owner_sig_ph").hidden=true;
+    });
+    canvas.addEventListener("pointermove",function(e){
+      if(!drawing)return;e.preventDefault();
+      var q=point(e),l=cur[cur.length-1];
+      ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();cur.push(q);
+    });
+    function finish(){
+      if(!drawing)return;drawing=false;
+      strokes.push(simplify(cur));cur=null;redraw();persist();refreshOwner();
+    }
+    ["pointerup","pointercancel","pointerleave"].forEach(function(n){canvas.addEventListener(n,finish)});
+    $("owner_sig_clear").addEventListener("click",function(){
+      strokes=[];cur=null;drawing=false;redraw();
+      try{localStorage.removeItem(KEY_SIG)}catch(e){}
+      refreshOwner();
+    });
+    saveBox.addEventListener("change",function(){
+      if(this.checked)persist();else{try{localStorage.removeItem(KEY_SIG)}catch(e){}}
+    });
+    try{
+      var saved=decodeStrokes(localStorage.getItem(KEY_SIG)||"");
+      if(saved.length){strokes=saved;saveBox.checked=true}
+    }catch(e){}
+    setTimeout(redraw,0);
+    window.addEventListener("resize",function(){if(!drawing)redraw()});
+    return{get has(){return has()},data:function(){return encodeStrokes(strokes)},redraw:redraw};
+  }
+  var ownerSig=setupOwnerSignature();
 
   // ---------- tela do dono
   var KEY="ctc_dono";
@@ -278,9 +337,14 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     return{valor:valor,dia:dia,mes:mes,nome:nome,tel:tel,ok:!!(valor&&dia&&mes&&Number(valor.replace(",","."))>0)};
   }
   function link(o){
-    if(!ownerSig1.has||!ownerSig2.has)return "";
-    var u=new URL(BASE);u.searchParams.set("sig1",ownerSig1.data());u.searchParams.set("sig2",ownerSig2.data());
+    if(!ownerSig.has)return "";
+    var u=new URL(BASE);u.searchParams.set("s",ownerSig.data());
     u.hash="c-"+o.valor.replace(",","p")+"-"+o.dia+"-"+o.mes;return u.toString();
+  }
+  function ownerMsg(o){
+    if(!o.ok)return "Preencha o valor, o dia do vencimento e o mês final primeiro.";
+    if(!ownerSig.has)return "Faça a assinatura do responsável pelo transporte primeiro.";
+    return "";
   }
   function message(o){
     var saud=o.nome?("Olá, "+o.nome+"!"):"Olá!";
@@ -295,8 +359,8 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
       $("o_msg_prev").textContent="Preencha o valor, o dia do vencimento e o mês final para ver a mensagem.";
       wa.setAttribute("aria-disabled","true");see.setAttribute("aria-disabled","true");wa.href="#";see.href="#";return;
     }
-    if(!ownerSig1.has||!ownerSig2.has){
-      $("o_msg_prev").textContent="Façam as assinaturas do Tio Cícero e da Tia Clara para liberar o envio do contrato.";
+    if(!ownerSig.has){
+      $("o_msg_prev").textContent="Faça a assinatura do responsável pelo transporte (Tio Cícero ou Tia Clara) para liberar o envio do contrato.";
       wa.setAttribute("aria-disabled","true");see.setAttribute("aria-disabled","true");wa.href="#";see.href="#";return;
     }
     var m=message(o);$("o_msg_prev").textContent=m;
@@ -309,11 +373,12 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   ["o_valor","o_dia","o_mes","o_nome","o_tel"].forEach(function(id){$(id).addEventListener("input",refreshOwner);$(id).addEventListener("change",refreshOwner)});
   $("o_valor").addEventListener("blur",function(){$("o_valor").value=fmtValor($("o_valor").value);refreshOwner()});
   [$("o_wa"),$("o_see")].forEach(function(a){a.addEventListener("click",function(e){
-    if(a.getAttribute("aria-disabled")==="true"){e.preventDefault();$("o_err").textContent="Preencha o valor, o dia do vencimento e o mês final primeiro.";$("o_err").hidden=false}
+    if(a.getAttribute("aria-disabled")==="true"){e.preventDefault();$("o_err").textContent=ownerMsg(ownerState());$("o_err").hidden=false}
   })});
   $("o_copy").addEventListener("click",function(){
     var o=ownerState();
-    if(!o.ok){$("o_err").textContent="Preencha o valor, o dia do vencimento e o mês final primeiro.";$("o_err").hidden=false;return}
+    var em=ownerMsg(o);
+    if(em){$("o_err").textContent=em;$("o_err").hidden=false;return}
     var t=message(o);
     function done(){$("o_status").textContent="Mensagem copiada. Cole no WhatsApp.";$("o_status").className="msg ok"}
     function fail(){var r=document.createRange();r.selectNodeContents($("o_msg_prev"));var s=getSelection();s.removeAllRanges();s.addRange(r);$("o_status").textContent="Mensagem selecionada. Segure e toque em copiar.";$("o_status").className="msg"}
@@ -385,17 +450,15 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     line("Valor da mensalidade: R$",d.valor,L,560);line("Vencimento: dia",d.dia,L+600,R-L-600);y+=62;
     line("Local e data:",d.cidade+", "+d.data,L,R-L);y+=40;
     var bx=L,bw=470,bh=170,by=y+10;
-    if(d.sigCanvas){var sw=d.sigCanvas.width,sh=d.sigCanvas.height,k=Math.min(bw/sw,bh/sh);var iw=sw*k,ih=sh*k;x.drawImage(d.sigCanvas,bx+(bw-iw)/2,by+(bh-ih),iw,ih)}
     var rx=R-470;
-    function stamp(im,xx,yy,ww,hh){if(!im)return;var k=Math.min(ww/im.width,hh/im.height),iw=im.width*k,ih=im.height*k;x.drawImage(im,xx+(ww-iw)/2,yy+(hh-ih)/2,iw,ih)}
-    stamp(d.sig1Image,rx,by,470,58);stamp(d.sig2Image,rx,by+84,470,58);
-    x.fillStyle="#333";x.font="19px "+F;x.textAlign="center";
-    x.fillText("Tio Cícero",rx+235,by+76);x.fillText("Tia Clara",rx+235,by+160);
+    function sigDraw(img,xx){if(!img)return;var k=Math.min(470/img.width,bh/img.height),iw=img.width*k,ih=img.height*k;x.drawImage(img,xx+(470-iw)/2,by+(bh-ih),iw,ih)}
+    sigDraw(d.sigCanvas,bx);sigDraw(d.provSig,rx);
+    x.textAlign="center";
     var ly=by+bh+14;x.strokeStyle="#111";x.lineWidth=2;
     x.beginPath();x.moveTo(L,ly);x.lineTo(L+470,ly);x.moveTo(R-470,ly);x.lineTo(R,ly);x.stroke();
     x.fillStyle="#111";x.font="25px "+F;x.textAlign="center";
-    x.fillText("Responsável (assinatura)",L+235,ly+34);
-    x.fillText("Tio Cícero e Tia Clara",R-235,ly+34);x.fillText("Transporte Escolar",R-235,ly+64);
+    x.fillText("Responsável pelo aluno",L+235,ly+34);
+    x.fillText("Responsável pelo transporte",R-235,ly+34);x.fillText("Tio Cícero ou Tia Clara",R-235,ly+64);
     x.strokeStyle="#1f3a5f";x.lineWidth=2;x.beginPath();x.moveTo(L,CH-130);x.lineTo(R,CH-130);x.stroke();
     x.fillStyle="#1f3a5f";x.font="21px "+F;
     x.fillText("Tio Cicero e Tia Clara - Transporte Escolar | WhatsApp: (11) 92201-2435 / (11) 91661-4759",CW/2,CH-92);
@@ -415,10 +478,10 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     if(!d.end)falta.push("endereço");if(!d.cidade)falta.push("cidade");
     if(falta.length){showErr("Preencha: "+falta.join(", ")+".");return}
     if(!hasSig){showErr("Assine no quadro branco.");return}
-    if(!providerSigsLoaded){showErr("As assinaturas do Tio Cícero e da Tia Clara não foram carregadas. Abra novamente o link enviado por eles.");return}
+    if(!providerSig){showErr("A assinatura do responsável pelo transporte não foi carregada. Abra novamente o link enviado por eles.");return}
     if(!$("agree").checked){showErr("Marque que leu e está de acordo.");return}
     showErr("");
-    d.sigCanvas=sig;d.sig1Image=providerSig1;d.sig2Image=providerSig2;
+    d.sigCanvas=sig;d.provSig=providerSig;
     var c=drawContract(d);
     var jpg=c.toDataURL("image/jpeg",0.92);
     $("preview").src=c.toDataURL("image/png");
@@ -433,11 +496,14 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
   });
   $("pdf").addEventListener("click",function(){
     if(!pdfBlob)return;
-    function manual(){$("rmsg").textContent="Não foi possível salvar o PDF aqui. Segure o dedo na imagem abaixo e salve a imagem.";$("rmsg").className="msg bad"}
-    (dl?Promise.resolve(dl):(window.claude&&window.claude.use?window.claude.use("downloads"):Promise.resolve(null))).then(function(d){
-      dl=d;if(!d){manual();return}
-      return d.save({filename:pdfName,data:pdfBlob}).then(function(){$("rmsg").textContent="PDF salvo. Agora envie pelo WhatsApp.";$("rmsg").className="msg ok"},function(e){if(!e||e.code!=="declined")manual()});
-    },manual);
+    try{
+      var url=URL.createObjectURL(pdfBlob),a=document.createElement("a");
+      a.href=url;a.download=pdfName;document.body.appendChild(a);a.click();
+      setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},5000);
+      $("rmsg").textContent="PDF salvo. Agora envie pelo WhatsApp.";$("rmsg").className="msg ok";
+    }catch(e){
+      $("rmsg").textContent="Não foi possível salvar o PDF aqui. Segure o dedo na imagem abaixo e salve a imagem.";$("rmsg").className="msg bad";
+    }
   });
 
   applyMode();refreshOwner();
