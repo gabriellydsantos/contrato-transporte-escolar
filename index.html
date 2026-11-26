@@ -1,0 +1,368 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Contrato de Transporte Escolar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: coluna única. Duas telas na mesma página: "dono" (prepara e envia) e "família" (lê, preenche, assina, devolve). */
+:root{
+  --bg:#f3f6fb; --surface:#ffffff; --fg:#18243a; --muted:#5a6a85; --line:#d5deec;
+  --brand:#1f3a5f; --brand-fg:#ffffff; --accent:#1f6feb; --field:#eef4ff; --ok:#17794a; --bad:#b42318; --wa:#1a8f4a;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1624; --surface:#172034; --fg:#e8eefb; --muted:#9aaac6; --line:#2a3a58;
+  --brand:#16294a; --brand-fg:#ffffff; --accent:#6aa3ff; --field:#1d2a44; --ok:#4cc38a; --bad:#ff8a80; --wa:#1f9d55; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1624; --surface:#172034; --fg:#e8eefb; --muted:#9aaac6; --line:#2a3a58;
+  --brand:#16294a; --brand-fg:#ffffff; --accent:#6aa3ff; --field:#1d2a44; --ok:#4cc38a; --bad:#ff8a80; --wa:#1f9d55; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.5}
+.band{background:var(--brand);color:var(--brand-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band .wrap{padding-block:22px;text-align:center}
+.band h1{margin:0;font-size:1.45rem;letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+.band p{margin:2px 0 0;opacity:.9}
+.band small{display:block;margin-top:6px;opacity:.8;font-size:.82rem}
+main.wrap{display:flex;flex-direction:column;gap:16px;padding-block:20px 40px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+h2{margin:0 0 6px;font-size:1.2rem;text-wrap:balance}
+.step{display:inline-flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--brand);color:#fff;font-size:.9rem;margin-right:8px;vertical-align:1px}
+.lead{margin:0 0 14px;color:var(--muted);font-size:.95rem}
+ol.clauses{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px;font-size:.98rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid .full{grid-column:1/-1}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:.92rem;margin-bottom:4px}
+label .opt{font-weight:400;color:var(--muted)}
+input,select{width:100%;min-width:0;font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:13px 12px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[readonly]{background:transparent;border-style:dashed;font-weight:600}
+.hint{color:var(--muted);font-size:.85rem;margin:4px 0 0}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 0}
+@media (max-width:520px){.sum{grid-template-columns:1fr}}
+.sum div{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.sum span{display:block;color:var(--muted);font-size:.8rem}
+.sum b{font-size:1.1rem}
+.sigbox{border:1px dashed var(--muted);border-radius:8px;background:#fff;position:relative}
+canvas#sig{display:block;width:100%;height:180px;touch-action:none;cursor:crosshair}
+.sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a96ab;pointer-events:none;font-size:1rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{font:inherit;font-weight:600;border-radius:10px;padding:13px 18px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.ghost,.btn.ghost{background:transparent;color:var(--accent)}
+.btn.wa{background:var(--wa);border-color:var(--wa)}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+:root[data-theme="dark"] button.primary{background:var(--accent);border-color:var(--accent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{background:var(--accent);border-color:var(--accent)}}
+.big{width:100%;padding:16px;font-size:1.08rem}
+.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.check input{width:auto;margin-top:6px;transform:scale(1.3)}
+.msg{margin:0;font-weight:600}
+.msg.bad{color:var(--bad)} .msg.ok{color:var(--ok)}
+.preview-msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:.92rem;margin:0}
+#result img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+#result ol{margin:0;padding-left:1.3em}
+[hidden]{display:none!important}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Tio Cicero e Tia Clara</h1>
+  <p>Transporte Escolar</p>
+  <small>WhatsApp: (11) 92201-2435 | (11) 91661-4759</small>
+</div></div>
+
+<main class="wrap">
+
+  <!-- ===== TELA DO DONO ===== -->
+  <section class="card" id="dono" hidden>
+    <h2>Preparar contrato para enviar</h2>
+    <p class="lead">Esta tela é só para vocês. A família vai ver a tela do contrato, já com os dados abaixo.</p>
+
+    <h2 style="font-size:1.05rem;margin-top:6px"><span class="step">1</span>Dados do transporte</h2>
+    <div class="grid" style="margin:10px 0 16px">
+      <div><label for="o_valor">Valor da mensalidade (R$)</label><input id="o_valor" inputmode="decimal" placeholder="Ex.: 250,00" autocomplete="off"></div>
+      <div><label for="o_dia">Vencimento: dia</label><select id="o_dia"></select></div>
+      <div class="full"><label for="o_mes">Mensalidade de Janeiro até</label><select id="o_mes"></select></div>
+    </div>
+
+    <h2 style="font-size:1.05rem"><span class="step">2</span>Para quem vai o contrato?</h2>
+    <div class="grid" style="margin:10px 0 16px">
+      <div><label for="o_nome">Nome da família <span class="opt">(opcional)</span></label><input id="o_nome" autocomplete="off" placeholder="Ex.: Maria"></div>
+      <div><label for="o_tel">WhatsApp com DDD <span class="opt">(opcional)</span></label><input id="o_tel" inputmode="tel" autocomplete="off" placeholder="(11) 99999-9999"></div>
+      <p class="hint full" style="margin-top:-6px">Se não colocarem o número, o WhatsApp deixa vocês escolherem o contato.</p>
+    </div>
+
+    <h2 style="font-size:1.05rem"><span class="step">3</span>Enviar</h2>
+    <p class="msg bad" id="o_err" role="alert" hidden style="margin:8px 0"></p>
+    <p class="hint" style="margin:8px 0 6px">Mensagem que vai para a família:</p>
+    <p class="preview-msg" id="o_msg_prev">Preencha o valor para ver a mensagem.</p>
+    <div class="row" style="margin-top:14px">
+      <a class="btn wa big" id="o_wa" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar pelo WhatsApp</a>
+      <button type="button" class="ghost" id="o_copy">Copiar mensagem</button>
+      <a class="btn ghost" id="o_see" href="#" target="_blank" rel="noopener" aria-disabled="true">Ver como a família vai ver</a>
+    </div>
+    <p class="msg" id="o_status" role="status" style="margin-top:10px"></p>
+    <p class="hint">O que vocês digitaram fica guardado neste aparelho para o próximo contrato.</p>
+  </section>
+
+  <!-- ===== TELA DA FAMÍLIA ===== -->
+  <section class="card" id="fam_ler" hidden>
+    <h2>Contrato de prestação de serviço</h2>
+    <p class="lead">Leia, preencha seus dados, assine com o dedo e envie de volta pelo WhatsApp.</p>
+    <ol class="clauses">
+      <li>A primeira mensalidade deverá ser paga no ato da contratação.</li>
+      <li>As mensalidades deverão ser pagas até a data do vencimento.</li>
+      <li>As mensalidades serão ajustadas sempre uma vez ao ano, sendo o ajuste feito de acordo com a proporção dos aumentos do combustível ou à combinar.</li>
+      <li>A mensalidade é efetuada de Janeiro à <b id="c_mes">______</b>.</li>
+      <li>Os alunos que saírem do Transporte deverão efetuar o pagamento total referente ao mês, independentemente do dia da saída.</li>
+      <li>Não é responsabilidade do carro escolar transportar alunos em dia de passeio, fora do horário ou em outras eventualidades. Exemplo: esportes e reforços.</li>
+      <li>As faltas ou licenças não isentam o pagamento da mensalidade, que deverá ser paga integralmente.</li>
+    </ol>
+    <div class="sum">
+      <div><span>Mensalidade</span><b id="s_valor">—</b></div>
+      <div><span>Vencimento</span><b id="s_dia">—</b></div>
+      <div><span>Até o mês de</span><b id="s_mes">—</b></div>
+    </div>
+  </section>
+
+  <form class="card" id="form" novalidate hidden>
+    <h2><span class="step">1</span>Seus dados</h2>
+    <p class="lead">Preencha tudo e depois assine.</p>
+    <div class="grid">
+      <div class="full"><label for="aluno">Nome do aluno(a)</label><input id="aluno" autocomplete="off" autocapitalize="words" required></div>
+      <div><label for="serie">Série</label><input id="serie" autocomplete="off" placeholder="Ex.: 3º ano" required></div>
+      <div><label for="resp">Nome do responsável</label><input id="resp" autocomplete="name" autocapitalize="words" required></div>
+      <div class="full"><label for="end">Bairro / Endereço</label><input id="end" autocomplete="street-address" placeholder="Rua, número e bairro" required></div>
+      <div><label for="cidade">Cidade</label><input id="cidade" autocomplete="address-level2" autocapitalize="words" required></div>
+      <div><label for="data">Data de hoje</label><input id="data" readonly></div>
+    </div>
+  </form>
+
+  <section class="card" id="fam_ass" hidden>
+    <h2><span class="step">2</span>Assinatura do responsável</h2>
+    <p class="lead">Assine com o dedo no quadro branco.</p>
+    <div class="sigbox"><canvas id="sig" aria-label="Área para assinar com o dedo ou o mouse"></canvas><div class="ph" id="sigph">Assine aqui</div></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="clear">Apagar e assinar de novo</button></div>
+    <label class="check" style="margin-top:16px"><input type="checkbox" id="agree"><span>Li o contrato e estou de acordo com as condições.</span></label>
+    <p class="msg bad" id="err" role="alert" hidden style="margin-top:12px"></p>
+    <button type="button" class="big primary" id="go" style="margin-top:14px">Gerar contrato assinado</button>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2><span class="step">3</span>Contrato pronto. Agora é só enviar</h2>
+    <p class="msg ok" id="rmsg" role="status">Contrato gerado.</p>
+    <ol style="margin:12px 0">
+      <li id="li_pdf">Toque em <b>Salvar PDF</b>.</li>
+      <li>Toque em <b>Enviar pelo WhatsApp</b> e anexe o PDF salvo na conversa.</li>
+    </ol>
+    <div class="row" style="margin-bottom:14px">
+      <button type="button" class="primary" id="pdf">Salvar PDF</button>
+      <a class="btn wa" id="wa" href="https://wa.me/5511922012435" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+    </div>
+    <p class="hint" style="margin:0 0 10px">Se o PDF não salvar, segure o dedo na imagem abaixo e escolha salvar imagem.</p>
+    <img id="preview" alt="Contrato assinado">
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+  var BASE="https://gabriellydsantos.github.io/contrato-transporte-escolar/";
+  var MESES=[["janeiro","Janeiro"],["fevereiro","Fevereiro"],["marco","Março"],["abril","Abril"],["maio","Maio"],["junho","Junho"],["julho","Julho"],["agosto","Agosto"],["setembro","Setembro"],["outubro","Outubro"],["novembro","Novembro"],["dezembro","Dezembro"]];
+  function $(id){return document.getElementById(id)}
+  function mesNome(s){for(var i=0;i<MESES.length;i++)if(MESES[i][0]===s)return MESES[i][1];return ""}
+  function opt(sel,v,t){var o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)}
+  opt($("o_mes"),"","Escolha o mês");MESES.forEach(function(m){opt($("o_mes"),m[0],m[1])});
+  opt($("o_dia"),"","Escolha o dia");for(var i=1;i<=31;i++)opt($("o_dia"),String(i),"Dia "+i);
+
+  function fmtValor(v){
+    v=String(v||"").replace(/\./g,",").replace(/[^0-9,]/g,"");
+    if(!v)return "";
+    var p=v.split(","),int=p[0].replace(/^0+(?=\d)/,"")||"0",dec=(p[1]||"").slice(0,2);
+    while(dec.length<2)dec+="0";return int+","+dec;
+  }
+
+  // ---------- estado vindo do link (#c-valor-dia-mes)
+  var S={valor:"",dia:"",mes:""};
+  function readHash(){
+    var h=(location.hash||"").replace(/^#/,"").split("-");
+    if(h.length===4&&h[0]==="c"&&/^[0-9]+p[0-9]{2}$/.test(h[1])&&/^[0-9]{1,2}$/.test(h[2])&&mesNome(h[3])){
+      S.valor=h[1].replace("p",",");S.dia=h[2];S.mes=h[3];return true;
+    }
+    return false;
+  }
+  function applyMode(){
+    var fam=readHash();
+    ["dono"].forEach(function(id){$(id).hidden=fam});
+    ["fam_ler","form","fam_ass"].forEach(function(id){$(id).hidden=!fam});
+    if(!fam)$("result").hidden=true;
+    if(fam){
+      $("c_mes").textContent=mesNome(S.mes);$("s_valor").textContent="R$ "+S.valor;$("s_dia").textContent="Dia "+S.dia;$("s_mes").textContent=mesNome(S.mes);
+      sizeSig();
+    }
+  }
+  window.addEventListener("hashchange",applyMode);
+
+  // ---------- tela do dono
+  var KEY="ctc_dono";
+  try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv){$("o_valor").value=sv.valor||"";$("o_dia").value=sv.dia||"";$("o_mes").value=sv.mes||"";$("o_nome").value=sv.nome||"";}}catch(e){}
+  if(!$("o_mes").value)$("o_mes").value="dezembro";
+  function ownerState(){
+    var valor=fmtValor($("o_valor").value),dia=$("o_dia").value,mes=$("o_mes").value;
+    var nome=$("o_nome").value.trim(),tel=$("o_tel").value.replace(/\D/g,"");
+    return{valor:valor,dia:dia,mes:mes,nome:nome,tel:tel,ok:!!(valor&&dia&&mes&&Number(valor.replace(",","."))>0)};
+  }
+  function link(o){return BASE+"#c-"+o.valor.replace(",","p")+"-"+o.dia+"-"+o.mes}
+  function message(o){
+    var saud=o.nome?("Olá, "+o.nome+"!"):"Olá!";
+    return saud+" Segue o contrato do transporte escolar Tio Cicero e Tia Clara.\n\n"+
+      "Mensalidade: R$ "+o.valor+"\nVencimento: todo dia "+o.dia+"\n\n"+
+      "Abra o link, preencha os dados do aluno, assine com o dedo e envie o PDF de volta para nós:\n"+link(o);
+  }
+  function refreshOwner(){
+    var o=ownerState();
+    var wa=$("o_wa"),see=$("o_see");
+    if(!o.ok){
+      $("o_msg_prev").textContent="Preencha o valor, o dia do vencimento e o mês final para ver a mensagem.";
+      wa.setAttribute("aria-disabled","true");see.setAttribute("aria-disabled","true");wa.href="#";see.href="#";return;
+    }
+    var m=message(o);$("o_msg_prev").textContent=m;
+    var tel=o.tel;if(tel.length===10||tel.length===11)tel="55"+tel;
+    wa.href="https://wa.me/"+((tel.length>=12)?tel:"")+"?text="+encodeURIComponent(m);
+    see.href=link(o);wa.removeAttribute("aria-disabled");see.removeAttribute("aria-disabled");
+    $("o_err").hidden=true;
+    try{localStorage.setItem(KEY,JSON.stringify({valor:o.valor,dia:o.dia,mes:o.mes,nome:""}))}catch(e){}
+  }
+  ["o_valor","o_dia","o_mes","o_nome","o_tel"].forEach(function(id){$(id).addEventListener("input",refreshOwner);$(id).addEventListener("change",refreshOwner)});
+  $("o_valor").addEventListener("blur",function(){$("o_valor").value=fmtValor($("o_valor").value);refreshOwner()});
+  [$("o_wa"),$("o_see")].forEach(function(a){a.addEventListener("click",function(e){
+    if(a.getAttribute("aria-disabled")==="true"){e.preventDefault();$("o_err").textContent="Preencha o valor, o dia do vencimento e o mês final primeiro.";$("o_err").hidden=false}
+  })});
+  $("o_copy").addEventListener("click",function(){
+    var o=ownerState();
+    if(!o.ok){$("o_err").textContent="Preencha o valor, o dia do vencimento e o mês final primeiro.";$("o_err").hidden=false;return}
+    var t=message(o);
+    function done(){$("o_status").textContent="Mensagem copiada. Cole no WhatsApp.";$("o_status").className="msg ok"}
+    function fail(){var r=document.createRange();r.selectNodeContents($("o_msg_prev"));var s=getSelection();s.removeAllRanges();s.addRange(r);$("o_status").textContent="Mensagem selecionada. Segure e toque em copiar.";$("o_status").className="msg"}
+    try{navigator.clipboard.writeText(t).then(done,fail)}catch(e){fail()}
+  });
+
+  // ---------- data
+  var hoje=new Date();
+  var dataTxt=hoje.getDate()+" de "+MESES[hoje.getMonth()][1].toLowerCase()+" de "+hoje.getFullYear();
+  $("data").value=dataTxt;
+
+  // ---------- assinatura
+  var sig=$("sig"),sctx=sig.getContext("2d"),hasSig=false,drawing=false,last=null;
+  function sizeSig(){
+    var r=sig.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+    if(!r.width)return;
+    var keep=hasSig?sig.toDataURL():null;
+    sig.width=Math.round(r.width*dpr);sig.height=Math.round(r.height*dpr);
+    sctx.setTransform(dpr,0,0,dpr,0,0);sctx.lineWidth=2.8;sctx.lineCap="round";sctx.lineJoin="round";sctx.strokeStyle="#0b1b3a";
+    if(keep){var im=new Image();im.onload=function(){sctx.drawImage(im,0,0,r.width,r.height)};im.src=keep}
+  }
+  function pt(e){var r=sig.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+  sig.addEventListener("pointerdown",function(e){e.preventDefault();drawing=true;last=pt(e);try{sig.setPointerCapture(e.pointerId)}catch(x){}
+    sctx.beginPath();sctx.arc(last.x,last.y,1.4,0,7);sctx.fillStyle="#0b1b3a";sctx.fill();hasSig=true;$("sigph").hidden=true});
+  sig.addEventListener("pointermove",function(e){if(!drawing)return;e.preventDefault();var p=pt(e);sctx.beginPath();sctx.moveTo(last.x,last.y);sctx.lineTo(p.x,p.y);sctx.stroke();last=p});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){sig.addEventListener(n,function(){drawing=false})});
+  $("clear").addEventListener("click",function(){var r=sig.getBoundingClientRect();sctx.clearRect(0,0,r.width,r.height);hasSig=false;$("sigph").hidden=false});
+  window.addEventListener("resize",function(){if(!drawing)sizeSig()});
+
+  // ---------- contrato em canvas A4
+  var CW=1240,CH=1754;
+  function wrap(ctx,text,maxW){
+    var words=text.split(" "),lines=[],cur="";
+    words.forEach(function(w){var t=cur?cur+" "+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
+    if(cur)lines.push(cur);return lines;
+  }
+  function drawContract(d){
+    var c=document.createElement("canvas");c.width=CW;c.height=CH;var x=c.getContext("2d");
+    var F="Helvetica, Arial, sans-serif",L=100,R=CW-100;
+    x.fillStyle="#fff";x.fillRect(0,0,CW,CH);
+    x.fillStyle="#1f3a5f";x.fillRect(0,0,CW,190);
+    x.fillStyle="#fff";x.textAlign="center";
+    x.font="bold 54px "+F;x.fillText("TIO CICERO E TIA CLARA",CW/2,84);
+    x.font="32px "+F;x.fillText("Transporte Escolar",CW/2,130);
+    x.font="24px "+F;x.fillText("WhatsApp: (11) 92201-2435  |  (11) 91661-4759",CW/2,168);
+    x.fillStyle="#111";x.font="bold 36px "+F;x.fillText("CONTRATO DE PRESTAÇÃO DE SERVIÇO",CW/2,270);
+    x.textAlign="left";x.font="29px "+F;
+    var cl=["1. A primeira mensalidade deverá ser paga no ato da contratação.",
+      "2. As mensalidades deverão ser pagas até a data do vencimento.",
+      "3. As mensalidades serão ajustadas sempre uma vez ao ano, sendo o ajuste feito de acordo com a proporção dos aumentos do combustível ou à combinar.",
+      "4. A mensalidade é efetuada de Janeiro à "+d.mes+".",
+      "5. Os alunos que saírem do Transporte deverão efetuar o pagamento total referente ao mês, independentemente do dia da saída.",
+      "6. Não é responsabilidade do carro escolar transportar alunos em dia de passeio, fora do horário ou em outras eventualidades. Exemplo: esportes e reforços.",
+      "7. As faltas ou licenças não isentam o pagamento da mensalidade, que deverá ser paga integralmente."];
+    var y=340;
+    cl.forEach(function(t){wrap(x,t,R-L).forEach(function(l){x.fillText(l,L,y);y+=42});y+=14});
+    y+=20;x.font="bold 30px "+F;x.fillText("Estando o responsável de acordo:",L,y);y+=62;
+    function line(label,val,xx,w){
+      x.font="bold 28px "+F;x.fillStyle="#111";x.fillText(label,xx,y);
+      var lw=x.measureText(label+" ").width;
+      x.font="28px "+F;x.fillStyle="#0b3d91";
+      var t=val;while(x.measureText(t).width>w-lw-6&&t.length>1)t=t.slice(0,-1);
+      x.fillText(t,xx+lw,y-2);
+      x.strokeStyle="#777";x.lineWidth=1.5;x.beginPath();x.moveTo(xx+lw,y+9);x.lineTo(xx+w,y+9);x.stroke();
+    }
+    line("Aluno(a):",d.aluno,L,640);line("Série:",d.serie,L+680,R-L-680);y+=62;
+    line("Responsável:",d.resp,L,R-L);y+=62;
+    line("Bairro / Endereço:",d.end,L,R-L);y+=62;
+    line("Valor da mensalidade: R$",d.valor,L,560);line("Vencimento: dia",d.dia,L+600,R-L-600);y+=62;
+    line("Local e data:",d.cidade+", "+d.data,L,R-L);y+=40;
+    var bx=L,bw=470,bh=170,by=y+10;
+    if(d.sigCanvas){var sw=d.sigCanvas.width,sh=d.sigCanvas.height,k=Math.min(bw/sw,bh/sh);var iw=sw*k,ih=sh*k;x.drawImage(d.sigCanvas,bx+(bw-iw)/2,by+(bh-ih),iw,ih)}
+    var ly=by+bh+14;x.strokeStyle="#111";x.lineWidth=2;
+    x.beginPath();x.moveTo(L,ly);x.lineTo(L+470,ly);x.moveTo(R-470,ly);x.lineTo(R,ly);x.stroke();
+    x.fillStyle="#111";x.font="25px "+F;x.textAlign="center";
+    x.fillText("Responsável (assinatura)",L+235,ly+34);
+    x.fillText("Tio Cicero e Tia Clara",R-235,ly+34);x.fillText("Transporte Escolar",R-235,ly+64);
+    x.strokeStyle="#1f3a5f";x.lineWidth=2;x.beginPath();x.moveTo(L,CH-130);x.lineTo(R,CH-130);x.stroke();
+    x.fillStyle="#1f3a5f";x.font="21px "+F;
+    x.fillText("Tio Cicero e Tia Clara - Transporte Escolar | WhatsApp: (11) 92201-2435 / (11) 91661-4759",CW/2,CH-92);
+    x.fillText("Bairros atendidos: Portal Oeste 1, Portal Oeste 2, Bonança, Helena Maria e Baronesa",CW/2,CH-60);
+    return c;
+  }
+
+  // ---------- gerar
+  var pdfBlob=null,pdfName="Contrato.pdf",dl=null;
+  function slug(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"")||"aluno"}
+  function showErr(t){var e=$("err");e.textContent=t;e.hidden=!t}
+  $("go").addEventListener("click",function(){
+    var d={aluno:$("aluno").value.trim(),serie:$("serie").value.trim(),resp:$("resp").value.trim(),end:$("end").value.trim(),
+      valor:S.valor,dia:S.dia,mes:mesNome(S.mes),cidade:$("cidade").value.trim(),data:dataTxt};
+    var falta=[];
+    if(!d.aluno)falta.push("nome do aluno");if(!d.serie)falta.push("série");if(!d.resp)falta.push("nome do responsável");
+    if(!d.end)falta.push("endereço");if(!d.cidade)falta.push("cidade");
+    if(falta.length){showErr("Preencha: "+falta.join(", ")+".");return}
+    if(!hasSig){showErr("Assine no quadro branco.");return}
+    if(!$("agree").checked){showErr("Marque que leu e está de acordo.");return}
+    showErr("");
+    d.sigCanvas=sig;
+    var c=drawContract(d);
+    var jpg=c.toDataURL("image/jpeg",0.92);
+    $("preview").src=c.toDataURL("image/png");
+    pdfName="Contrato-"+slug(d.aluno)+".pdf";pdfBlob=null;
+    try{var J=window.jspdf&&window.jspdf.jsPDF;if(J){var doc=new J({unit:"mm",format:"a4"});doc.addImage(jpg,"JPEG",0,0,210,297);pdfBlob=doc.output("blob")}}catch(e){pdfBlob=null}
+    $("pdf").hidden=!pdfBlob;
+    $("li_pdf").innerHTML=pdfBlob?"Toque em <b>Salvar PDF</b>.":"Segure o dedo na imagem abaixo e escolha <b>salvar imagem</b>.";
+    var texto="Olá! Segue o contrato de transporte escolar assinado do aluno(a) "+d.aluno+" ("+d.serie+"). Responsável: "+d.resp+".";
+    $("wa").href="https://wa.me/5511922012435?text="+encodeURIComponent(texto);
+    $("result").hidden=false;$("rmsg").textContent="Contrato gerado. Falta só enviar para o Tio Cicero e a Tia Clara.";$("rmsg").className="msg ok";
+    $("result").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("pdf").addEventListener("click",function(){
+    if(!pdfBlob)return;
+    function manual(){$("rmsg").textContent="Não foi possível salvar o PDF aqui. Segure o dedo na imagem abaixo e salve a imagem.";$("rmsg").className="msg bad"}
+    (dl?Promise.resolve(dl):(window.claude&&window.claude.use?window.claude.use("downloads"):Promise.resolve(null))).then(function(d){
+      dl=d;if(!d){manual();return}
+      return d.save({filename:pdfName,data:pdfBlob}).then(function(){$("rmsg").textContent="PDF salvo. Agora envie pelo WhatsApp.";$("rmsg").className="msg ok"},function(e){if(!e||e.code!=="declined")manual()});
+    },manual);
+  });
+
+  applyMode();refreshOwner();
+})();
+</script>
+
+</body></html>
