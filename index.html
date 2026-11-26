@@ -45,6 +45,7 @@ input[readonly]{background:transparent;border-style:dashed;font-weight:600}
 .sum b{font-size:1.1rem}
 .sigbox{border:1px dashed var(--muted);border-radius:8px;background:#fff;position:relative}
 canvas#sig{display:block;width:100%;height:180px;touch-action:none;cursor:crosshair}
+canvas.owner-signature{display:block;width:100%;height:110px;touch-action:none;cursor:crosshair}
 .sigbox .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a96ab;pointer-events:none;font-size:1rem}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 button,.btn{font:inherit;font-weight:600;border-radius:10px;padding:13px 18px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
@@ -92,7 +93,24 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
       <p class="hint full" style="margin-top:-6px">Se não colocarem o número, o WhatsApp deixa vocês escolherem o contato.</p>
     </div>
 
-    <h2 style="font-size:1.05rem"><span class="step">3</span>Enviar</h2>
+    <h2 style="font-size:1.05rem"><span class="step">3</span>Assinaturas dos responsáveis pelo transporte</h2>
+    <p class="lead">Tio Cícero e Tia Clara podem assinar aqui. Marquem a opção para guardar cada assinatura nos próximos contratos.</p>
+    <div class="grid" style="margin:10px 0 16px">
+      <div>
+        <label for="owner_sig1">Assinatura do Tio Cícero</label>
+        <div class="sigbox"><canvas class="owner-signature" id="owner_sig1" aria-label="Assinatura do Tio Cícero"></canvas><div class="ph" id="owner_sig1_ph">Assine aqui</div></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="owner_sig1_clear">Apagar assinatura</button></div>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="owner_sig1_save"><span>Salvar para os próximos contratos</span></label>
+      </div>
+      <div>
+        <label for="owner_sig2">Assinatura da Tia Clara</label>
+        <div class="sigbox"><canvas class="owner-signature" id="owner_sig2" aria-label="Assinatura da Tia Clara"></canvas><div class="ph" id="owner_sig2_ph">Assine aqui</div></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="owner_sig2_clear">Apagar assinatura</button></div>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="owner_sig2_save"><span>Salvar para os próximos contratos</span></label>
+      </div>
+    </div>
+
+    <h2 style="font-size:1.05rem"><span class="step">4</span>Enviar</h2>
     <p class="msg bad" id="o_err" role="alert" hidden style="margin:8px 0"></p>
     <p class="hint" style="margin:8px 0 6px">Mensagem que vai para a família:</p>
     <p class="preview-msg" id="o_msg_prev">Preencha o valor para ver a mensagem.</p>
@@ -195,13 +213,60 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     var fam=readHash();
     ["dono"].forEach(function(id){$(id).hidden=fam});
     ["fam_ler","form","fam_ass"].forEach(function(id){$(id).hidden=!fam});
-    if(!fam)$("result").hidden=true;
+    if(!fam){$("result").hidden=true;if(ownerSig1)ownerSig1.resize();if(ownerSig2)ownerSig2.resize();}
     if(fam){
+      loadProviderSignatures();
       $("c_mes").textContent=mesNome(S.mes);$("s_valor").textContent="R$ "+S.valor;$("s_dia").textContent="Dia "+S.dia;$("s_mes").textContent=mesNome(S.mes);
       sizeSig();
     }
   }
+  var providerSig1=null,providerSig2=null,providerSigsLoaded=false;
+  function loadProviderSignatures(){
+    providerSigsLoaded=false;providerSig1=null;providerSig2=null;
+    try{
+      var q=new URLSearchParams(location.search),a=q.get("sig1"),b=q.get("sig2");
+      if(!a||!b)return;
+      var left=new Image(),right=new Image(),loaded=0;
+      function ready(){loaded++;if(loaded===2)providerSigsLoaded=true}
+      left.onload=ready;right.onload=ready;left.onerror=function(){};right.onerror=function(){};
+      left.src=a;right.src=b;providerSig1=left;providerSig2=right;
+    }catch(e){}
+  }
   window.addEventListener("hashchange",applyMode);
+
+  // ---------- assinaturas fixas do transporte (salvas separadamente no navegador)
+  function setupOwnerSignature(canvasId,phId,clearId,saveId,storageKey){
+    var canvas=$(canvasId),ctx=canvas.getContext("2d"),has=false,drawing=false,last=null,savedData=null;
+    function paintSaved(data){
+      if(!data)return;
+      var im=new Image();im.onload=function(){
+        var r=canvas.getBoundingClientRect();if(!r.width)return;
+        ctx.clearRect(0,0,r.width,r.height);ctx.drawImage(im,0,0,r.width,r.height);has=true;$(phId).hidden=true;refreshOwner();
+      };im.src=data;
+    }
+    function resize(){
+      var r=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);if(!r.width)return;
+      var keep=has?canvas.toDataURL():null;canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2.8;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#0b1b3a";
+      if(keep)paintSaved(keep);else if(savedData)paintSaved(savedData);
+    }
+    function saveIfChosen(){
+      if($(saveId).checked&&has){try{localStorage.setItem(storageKey,canvas.toDataURL("image/png"))}catch(e){}}
+    }
+    function point(e){var r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+    canvas.addEventListener("pointerdown",function(e){e.preventDefault();savedData=null;drawing=true;last=point(e);try{canvas.setPointerCapture(e.pointerId)}catch(x){}
+      ctx.beginPath();ctx.arc(last.x,last.y,1.4,0,7);ctx.fillStyle="#0b1b3a";ctx.fill();has=true;$(phId).hidden=true;});
+    canvas.addEventListener("pointermove",function(e){if(!drawing)return;e.preventDefault();var q=point(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(q.x,q.y);ctx.stroke();last=q;});
+    ["pointerup","pointercancel","pointerleave"].forEach(function(n){canvas.addEventListener(n,function(){if(drawing){drawing=false;saveIfChosen();refreshOwner();}})});
+    $(clearId).addEventListener("click",function(){var r=canvas.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);has=false;savedData=null;$(phId).hidden=false;try{localStorage.removeItem(storageKey)}catch(e){}refreshOwner();});
+    $(saveId).addEventListener("change",function(){if(this.checked)saveIfChosen();else{savedData=null;try{localStorage.removeItem(storageKey)}catch(e){}}refreshOwner();});
+    try{savedData=localStorage.getItem(storageKey)}catch(e){}
+    if(savedData)$(saveId).checked=true;
+    setTimeout(resize,0);window.addEventListener("resize",function(){if(!drawing)resize()});
+    return{canvas:canvas,get has(){return has},data:function(){return has?canvas.toDataURL("image/png"):""},resize:resize};
+  }
+  var ownerSig1=setupOwnerSignature("owner_sig1","owner_sig1_ph","owner_sig1_clear","owner_sig1_save","ctc_sig_tio_cicero");
+  var ownerSig2=setupOwnerSignature("owner_sig2","owner_sig2_ph","owner_sig2_clear","owner_sig2_save","ctc_sig_tia_clara");
 
   // ---------- tela do dono
   var KEY="ctc_dono";
@@ -212,7 +277,11 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     var nome=$("o_nome").value.trim(),tel=$("o_tel").value.replace(/\D/g,"");
     return{valor:valor,dia:dia,mes:mes,nome:nome,tel:tel,ok:!!(valor&&dia&&mes&&Number(valor.replace(",","."))>0)};
   }
-  function link(o){return BASE+"#c-"+o.valor.replace(",","p")+"-"+o.dia+"-"+o.mes}
+  function link(o){
+    if(!ownerSig1.has||!ownerSig2.has)return "";
+    var u=new URL(BASE);u.searchParams.set("sig1",ownerSig1.data());u.searchParams.set("sig2",ownerSig2.data());
+    u.hash="c-"+o.valor.replace(",","p")+"-"+o.dia+"-"+o.mes;return u.toString();
+  }
   function message(o){
     var saud=o.nome?("Olá, "+o.nome+"!"):"Olá!";
     return saud+" Segue o contrato do transporte escolar Tio Cicero e Tia Clara.\n\n"+
@@ -224,6 +293,10 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     var wa=$("o_wa"),see=$("o_see");
     if(!o.ok){
       $("o_msg_prev").textContent="Preencha o valor, o dia do vencimento e o mês final para ver a mensagem.";
+      wa.setAttribute("aria-disabled","true");see.setAttribute("aria-disabled","true");wa.href="#";see.href="#";return;
+    }
+    if(!ownerSig1.has||!ownerSig2.has){
+      $("o_msg_prev").textContent="Façam as assinaturas do Tio Cícero e da Tia Clara para liberar o envio do contrato.";
       wa.setAttribute("aria-disabled","true");see.setAttribute("aria-disabled","true");wa.href="#";see.href="#";return;
     }
     var m=message(o);$("o_msg_prev").textContent=m;
@@ -313,11 +386,16 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     line("Local e data:",d.cidade+", "+d.data,L,R-L);y+=40;
     var bx=L,bw=470,bh=170,by=y+10;
     if(d.sigCanvas){var sw=d.sigCanvas.width,sh=d.sigCanvas.height,k=Math.min(bw/sw,bh/sh);var iw=sw*k,ih=sh*k;x.drawImage(d.sigCanvas,bx+(bw-iw)/2,by+(bh-ih),iw,ih)}
+    var rx=R-470;
+    function stamp(im,xx,yy,ww,hh){if(!im)return;var k=Math.min(ww/im.width,hh/im.height),iw=im.width*k,ih=im.height*k;x.drawImage(im,xx+(ww-iw)/2,yy+(hh-ih)/2,iw,ih)}
+    stamp(d.sig1Image,rx,by,470,58);stamp(d.sig2Image,rx,by+84,470,58);
+    x.fillStyle="#333";x.font="19px "+F;x.textAlign="center";
+    x.fillText("Tio Cícero",rx+235,by+76);x.fillText("Tia Clara",rx+235,by+160);
     var ly=by+bh+14;x.strokeStyle="#111";x.lineWidth=2;
     x.beginPath();x.moveTo(L,ly);x.lineTo(L+470,ly);x.moveTo(R-470,ly);x.lineTo(R,ly);x.stroke();
     x.fillStyle="#111";x.font="25px "+F;x.textAlign="center";
     x.fillText("Responsável (assinatura)",L+235,ly+34);
-    x.fillText("Tio Cicero e Tia Clara",R-235,ly+34);x.fillText("Transporte Escolar",R-235,ly+64);
+    x.fillText("Tio Cícero e Tia Clara",R-235,ly+34);x.fillText("Transporte Escolar",R-235,ly+64);
     x.strokeStyle="#1f3a5f";x.lineWidth=2;x.beginPath();x.moveTo(L,CH-130);x.lineTo(R,CH-130);x.stroke();
     x.fillStyle="#1f3a5f";x.font="21px "+F;
     x.fillText("Tio Cicero e Tia Clara - Transporte Escolar | WhatsApp: (11) 92201-2435 / (11) 91661-4759",CW/2,CH-92);
@@ -337,9 +415,10 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     if(!d.end)falta.push("endereço");if(!d.cidade)falta.push("cidade");
     if(falta.length){showErr("Preencha: "+falta.join(", ")+".");return}
     if(!hasSig){showErr("Assine no quadro branco.");return}
+    if(!providerSigsLoaded){showErr("As assinaturas do Tio Cícero e da Tia Clara não foram carregadas. Abra novamente o link enviado por eles.");return}
     if(!$("agree").checked){showErr("Marque que leu e está de acordo.");return}
     showErr("");
-    d.sigCanvas=sig;
+    d.sigCanvas=sig;d.sig1Image=providerSig1;d.sig2Image=providerSig2;
     var c=drawContract(d);
     var jpg=c.toDataURL("image/jpeg",0.92);
     $("preview").src=c.toDataURL("image/png");
