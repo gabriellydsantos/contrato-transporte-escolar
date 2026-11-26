@@ -163,7 +163,7 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     <p class="msg ok" id="rmsg" role="status">Contrato gerado.</p>
     <ol style="margin:12px 0">
       <li id="li_pdf">Toque em <b>Salvar PDF</b>.</li>
-      <li>Toque em <b>Enviar pelo WhatsApp</b> e anexe o PDF salvo na conversa.</li>
+      <li id="li_wa">Toque em <b>Enviar pelo WhatsApp</b>, escolha o WhatsApp e depois o contato do Tio Cícero ou da Tia Clara. O PDF já vai anexado.</li>
     </ol>
     <div class="row" style="margin-bottom:14px">
       <button type="button" class="primary" id="pdf">Salvar PDF</button>
@@ -490,9 +490,29 @@ button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
     $("pdf").hidden=!pdfBlob;
     $("li_pdf").innerHTML=pdfBlob?"Toque em <b>Salvar PDF</b>.":"Segure o dedo na imagem abaixo e escolha <b>salvar imagem</b>.";
     var texto="Olá! Segue o contrato de transporte escolar assinado do aluno(a) "+d.aluno+" ("+d.serie+"). Responsável: "+d.resp+".";
-    $("wa").href="https://wa.me/5511922012435?text="+encodeURIComponent(texto);
+    $("wa").href="https://wa.me/5511922012435?text="+encodeURIComponent(texto);$("wa").dataset.texto=texto;
+    $("li_wa").innerHTML=shareFile()?"Toque em <b>Enviar pelo WhatsApp</b>, escolha o WhatsApp e depois o contato do Tio Cícero ou da Tia Clara. O PDF já vai anexado.":"Toque em <b>Enviar pelo WhatsApp</b> e, na conversa, anexe o PDF que você salvou (clipe &gt; Documento).";
     $("result").hidden=false;$("rmsg").textContent="Contrato gerado. Falta só enviar para o Tio Cicero e a Tia Clara.";$("rmsg").className="msg ok";
     $("result").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  function shareFile(){
+    try{
+      if(!pdfBlob||!window.File||!navigator.canShare||!navigator.share)return null;
+      var f=new File([pdfBlob],pdfName,{type:"application/pdf"});
+      if(!navigator.canShare({files:[f]}))return null;
+      return f;
+    }catch(e){return null}
+  }
+  $("wa").addEventListener("click",function(e){
+    var f=shareFile();
+    if(!f)return; // sem suporte: abre o WhatsApp só com a mensagem (link normal)
+    e.preventDefault();
+    navigator.share({files:[f],title:"Contrato de transporte escolar",text:$("wa").dataset.texto||""}).then(function(){
+      $("rmsg").textContent="Contrato enviado.";$("rmsg").className="msg ok";
+    },function(err){
+      if(err&&err.name==="AbortError")return;
+      window.open($("wa").href,"_blank");
+    });
   });
   $("pdf").addEventListener("click",function(){
     if(!pdfBlob)return;
